@@ -1,4 +1,5 @@
 import type { ResumeDocument } from '../types/resume';
+import { getVisibleContactValues } from './contactFields';
 import { formatDateRange, formatResumeDate } from './formatDate';
 
 function safeFileName(title: string, ext: string): string {
@@ -30,9 +31,7 @@ export function exportResumeAsTxt(doc: ResumeDocument) {
 
   lines.push(header.fullName.toUpperCase());
   if (header.headline) lines.push(header.headline);
-  const contact = [header.email, header.phone, header.location, header.linkedin, header.website]
-    .filter(Boolean)
-    .join(' | ');
+  const contact = getVisibleContactValues(header, settings).join(' | ');
   if (contact) lines.push(contact);
   lines.push('');
 
@@ -161,15 +160,7 @@ export async function exportResumeAsDocx(doc: ResumeDocument) {
     );
   }
 
-  const contact = [
-    doc.header.email,
-    doc.header.phone,
-    doc.header.location,
-    doc.header.linkedin,
-    doc.header.website,
-  ]
-    .filter(Boolean)
-    .join('  |  ');
+  const contact = getVisibleContactValues(doc.header, doc.settings).join('  |  ');
 
   if (contact) {
     children.push(

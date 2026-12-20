@@ -1,4 +1,5 @@
 import type { ResumeDocument, ResumeSection } from '../types/resume';
+import { isContactFieldVisible } from './contactFields';
 import { validateDateRange } from './validateDateRange';
 
 export type AtsCategoryId =
@@ -258,7 +259,8 @@ export function analyzeResumeAts(doc: ResumeDocument): AtsReport {
   const checks: AtsCheckResult[] = [];
 
   // ── 1. ATS ESSENTIALS (20 pts) ─────────────────────────────────────────────
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(header.email.trim());
+  const emailShown = isContactFieldVisible('email', header, settings);
+  const validEmail = emailShown && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(header.email.trim());
   checks.push({
     id: 'email',
     category: 'essentials',
@@ -266,13 +268,18 @@ export function analyzeResumeAts(doc: ResumeDocument): AtsReport {
     status: validEmail ? 'pass' : 'critical',
     score: validEmail ? 6 : 0,
     maxScore: 6,
-    summary: validEmail ? `Detected: ${header.email}` : 'Missing or invalid email address',
+    summary: validEmail
+      ? `Detected: ${header.email}`
+      : emailShown
+        ? 'Missing or invalid email address'
+        : 'Email is hidden in Design → Contact Details',
     suggestion: validEmail
       ? 'Great — recruiters and ATS systems can extract your email cleanly.'
-      : 'Add a valid, professional email address (e.g., firstname.lastname@gmail.com) in the header.',
+      : 'Enable and add a valid, professional email address in the header.',
   });
 
-  const validPhone = header.phone.replace(/\D/g, '').length >= 8;
+  const phoneShown = isContactFieldVisible('phone', header, settings);
+  const validPhone = phoneShown && header.phone.replace(/\D/g, '').length >= 8;
   checks.push({
     id: 'phone',
     category: 'essentials',
@@ -280,13 +287,21 @@ export function analyzeResumeAts(doc: ResumeDocument): AtsReport {
     status: validPhone ? 'pass' : 'warning',
     score: validPhone ? 4 : 0,
     maxScore: 4,
-    summary: validPhone ? 'Readable phone number found' : 'Missing or incomplete phone number',
+    summary: validPhone
+      ? 'Readable phone number found'
+      : phoneShown
+        ? 'Missing or incomplete phone number'
+        : 'Phone is hidden in Design → Contact Details',
     suggestion: validPhone
       ? 'Phone number is present and clearly formatted.'
       : 'Include a reachable phone number with country/area code in the header.',
   });
 
-  const hasLocation = header.location.trim().length >= 2 && !/^city,?\s*country$/i.test(header.location.trim());
+  const locationShown = isContactFieldVisible('location', header, settings);
+  const hasLocation =
+    locationShown &&
+    header.location.trim().length >= 2 &&
+    !/^city,?\s*country$/i.test(header.location.trim());
   checks.push({
     id: 'location',
     category: 'essentials',
@@ -294,13 +309,20 @@ export function analyzeResumeAts(doc: ResumeDocument): AtsReport {
     status: hasLocation ? 'pass' : 'warning',
     score: hasLocation ? 3 : 1,
     maxScore: 3,
-    summary: hasLocation ? `Location: ${header.location}` : 'Location is missing or placeholder',
+    summary: hasLocation
+      ? `Location: ${header.location}`
+      : locationShown
+        ? 'Location is missing or placeholder'
+        : 'Location is hidden in Design → Contact Details',
     suggestion: hasLocation
       ? 'City/country helps recruiters filter by time zone or hybrid eligibility.'
       : 'Add your city and country (or "Remote") in the header.',
   });
 
-  const hasLinks = header.linkedin.trim().length > 4 || header.website.trim().length > 4;
+  const hasLinks =
+    (isContactFieldVisible('linkedin', header, settings) && header.linkedin.trim().length > 4) ||
+    (isContactFieldVisible('website', header, settings) && header.website.trim().length > 4) ||
+    (isContactFieldVisible('github', header, settings) && (header.github || '').trim().length > 4);
   checks.push({
     id: 'links',
     category: 'essentials',
@@ -308,10 +330,10 @@ export function analyzeResumeAts(doc: ResumeDocument): AtsReport {
     status: hasLinks ? 'pass' : 'warning',
     score: hasLinks ? 3 : 0,
     maxScore: 3,
-    summary: hasLinks ? 'Online profile link included' : 'No LinkedIn or portfolio link found',
+    summary: hasLinks ? 'Online profile link included' : 'No visible LinkedIn, website, or GitHub link',
     suggestion: hasLinks
       ? 'Great — recruiters frequently check LinkedIn or portfolio URLs.'
-      : 'Add your LinkedIn profile URL or portfolio/GitHub link to strengthen credibility.',
+      : 'Add your LinkedIn, website, or GitHub URL in Design → Contact Details.',
   });
 
   const hasRealName =

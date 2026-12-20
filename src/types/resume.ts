@@ -35,6 +35,23 @@ export type SectionType =
   | 'volunteering'
   | 'custom';
 
+export type ContactFieldKey = 'email' | 'phone' | 'location' | 'linkedin' | 'website' | 'github';
+
+export interface ContactFieldConfig {
+  show?: boolean;
+  showIcon?: boolean;
+  icon?: string;
+}
+
+export interface CustomContactItem {
+  id: string;
+  label: string;
+  value: string;
+  icon: string;
+  show: boolean;
+  showIcon: boolean;
+}
+
 export interface ResumeHeader {
   fullName: string;
   headline: string;
@@ -43,6 +60,8 @@ export interface ResumeHeader {
   location: string;
   linkedin: string;
   website: string;
+  github?: string;
+  customContacts?: CustomContactItem[];
   photoDataUrl?: string;
 }
 
@@ -184,6 +203,7 @@ export interface ResumeSettings {
   dateFormat: DateFormat;
   skillsDisplayMode: SkillsDisplayMode;
   showIcons: boolean;
+  contactFields?: Partial<Record<ContactFieldKey, ContactFieldConfig>>;
   showAchievementIcons?: boolean;
   showDividers: boolean;
   showPhoto: boolean;

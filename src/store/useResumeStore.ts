@@ -6,6 +6,7 @@ import type {
   AtsSnapshot,
   BulletItem,
   CompactItem,
+  CustomContactItem,
   EducationItem,
   ExperienceItem,
   LanguageItem,
@@ -97,6 +98,9 @@ interface ResumeStoreState {
   setTemplate: (templateId: TemplateId, applyDefaults?: boolean) => void;
   updateSettings: (patch: Partial<ResumeSettings>) => void;
   updateHeader: (patch: Partial<ResumeHeader>) => void;
+  addCustomContact: (label: string, icon: string) => void;
+  updateCustomContact: (id: string, patch: Partial<CustomContactItem>) => void;
+  removeCustomContact: (id: string) => void;
   updateAtsMeta: (patch: Partial<AtsSnapshot>) => void;
 
   // Section-level CRUD & DnD
@@ -396,6 +400,38 @@ export const useResumeStore = create<ResumeStoreState>()(
         set((state) =>
           applyMutation(state, (doc) => {
             doc.header = { ...doc.header, ...patch };
+          }),
+        ),
+
+      addCustomContact: (label, icon) =>
+        set((state) =>
+          applyMutation(state, (doc) => {
+            const list = doc.header.customContacts || [];
+            list.push({
+              id: createId('cnt'),
+              label: label.trim() || 'Custom',
+              value: '',
+              icon: icon || 'link',
+              show: true,
+              showIcon: true,
+            });
+            doc.header.customContacts = list;
+          }),
+        ),
+
+      updateCustomContact: (id, patch) =>
+        set((state) =>
+          applyMutation(state, (doc) => {
+            const item = doc.header.customContacts?.find((c) => c.id === id);
+            if (item) Object.assign(item, patch);
+          }),
+        ),
+
+      removeCustomContact: (id) =>
+        set((state) =>
+          applyMutation(state, (doc) => {
+            if (!doc.header.customContacts) return;
+            doc.header.customContacts = doc.header.customContacts.filter((c) => c.id !== id);
           }),
         ),
 

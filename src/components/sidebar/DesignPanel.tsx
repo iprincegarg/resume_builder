@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import {
   ACCENT_PALETTES,
   BACKGROUND_PATTERNS,
@@ -7,8 +7,49 @@ import {
   FONT_OPTIONS,
   SKILLS_DISPLAY_MODES,
 } from '../../data/designOptions';
+import {
+  CONTACT_FIELD_LIST,
+  CONTACT_ICON_OPTIONS,
+  getBuiltInContactIconId,
+  getContactIconComponent,
+  isContactFieldVisible,
+  isContactIconVisible,
+} from '../../utils/contactFields';
 import { useActiveResume, useResumeStore } from '../../store/useResumeStore';
 import { toast } from '../common/ToastHost';
+
+function IconPickerGrid({
+  selectedIconId,
+  onPick,
+}: {
+  selectedIconId: string;
+  onPick: (iconId: string) => void;
+}) {
+  return (
+    <div className="mt-2 grid grid-cols-6 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1.5">
+      {CONTACT_ICON_OPTIONS.map((opt) => {
+        const Icon = opt.icon;
+        const active = selectedIconId === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onPick(opt.id)}
+            title={opt.label}
+            aria-label={`Choose ${opt.label} icon`}
+            className={`flex h-7 w-full items-center justify-center rounded-md border transition ${
+              active
+                ? 'border-teal-500 bg-teal-50 text-teal-700'
+                : 'border-transparent bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900'
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function ToggleRow({
   label,
@@ -52,8 +93,25 @@ export function DesignPanel() {
   const resume = useActiveResume();
   const updateSettings = useResumeStore((s) => s.updateSettings);
   const updateHeader = useResumeStore((s) => s.updateHeader);
+  const addCustomContact = useResumeStore((s) => s.addCustomContact);
+  const updateCustomContact = useResumeStore((s) => s.updateCustomContact);
+  const removeCustomContact = useResumeStore((s) => s.removeCustomContact);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const [openIconPickerId, setOpenIconPickerId] = useState<string | null>(null);
+  const [addingContact, setAddingContact] = useState(false);
+  const [newContactLabel, setNewContactLabel] = useState('');
+  const [newContactIcon, setNewContactIcon] = useState('link');
   const { settings, header } = resume;
+
+  const handleCreateCustomContact = () => {
+    const clean = newContactLabel.trim();
+    if (!clean) return;
+    addCustomContact(clean, newContactIcon);
+    setNewContactLabel('');
+    setNewContactIcon('link');
+    setAddingContact(false);
+    toast.success(`Added "${clean}" contact field — edit its text directly on the header.`);
+  };
 
   const handlePhotoUpload = (file: File | undefined) => {
     if (!file) return;
@@ -351,6 +409,294 @@ export function DesignPanel() {
         </div>
       </div>
 
+      {/* Contact Details & Per-Field Icon Picker/Toggles (values edited directly on the template) */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Contact Details
+          </label>
+          <span className="text-[10px] text-slate-400">Click icon to change</span>
+        </div>
+        <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/50 p-2">
+          {CONTACT_FIELD_LIST.map((field) => {
+            const iconId = getBuiltInContactIconId(field.key, settings);
+            const Icon = getContactIconComponent(iconId);
+            const fieldShown = isContactFieldVisible(field.key, header, settings);
+            const iconShown = isContactIconVisible(field.key, settings);
+            const pickerOpen = openIconPickerId === `builtin:${field.key}`;
+            const updateField = (patch: { show?: boolean; showIcon?: boolean; icon?: string }) => {
+              const prev = settings.contactFields || {};
+              updateSettings({
+                contactFields: {
+                  ...prev,
+                  [field.key]: { ...prev[field.key], ...patch },
+                },
+              });
+            };
+
+            return (
+              <div
+                key={field.key}
+                className={`rounded-lg border px-2 py-1.5 transition ${
+                  fieldShown
+                    ? 'border-slate-200 bg-white'
+                    : 'border-dashed border-slate-200 bg-slate-50/70 opacity-75'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenIconPickerId(pickerOpen ? null : `builtin:${field.key}`)
+                      }
+                      title="Pick icon from library"
+                      aria-label={`Change icon for ${field.label}`}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition ${
+                        pickerOpen
+                          ? 'border-teal-500 bg-teal-50 text-teal-700'
+                          : 'border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50/60'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-3.5 w-3.5 ${
+                          fieldShown && iconShown ? 'text-teal-600' : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+                    <span className="truncate text-xs font-medium text-slate-800">
+                      {field.label}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!fieldShown}
+                      onClick={() => {
+                        if (!settings.showIcons) {
+                          updateSettings({ showIcons: true });
+                          updateField({ showIcon: true });
+                        } else {
+                          updateField({ showIcon: !iconShown });
+                        }
+                      }}
+                      title={
+                        !fieldShown
+                          ? 'Enable field to toggle its icon'
+                          : iconShown
+                            ? `Hide ${field.label} icon`
+                            : `Show ${field.label} icon`
+                      }
+                      aria-label={`${iconShown ? 'Hide' : 'Show'} ${field.label} icon`}
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition disabled:opacity-35 ${
+                        iconShown && fieldShown
+                          ? 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
+                          : 'border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+                      }`}
+                    >
+                      Icon
+                    </button>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={fieldShown}
+                      aria-label={`${fieldShown ? 'Hide' : 'Show'} ${field.label}`}
+                      onClick={() => updateField({ show: !fieldShown })}
+                      className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition ${
+                        fieldShown ? 'bg-teal-600' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition ${
+                          fieldShown ? 'translate-x-4' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {pickerOpen && (
+                  <IconPickerGrid
+                    selectedIconId={iconId}
+                    onPick={(nextIconId) => {
+                      updateField({ icon: nextIconId, showIcon: true });
+                      if (!settings.showIcons) updateSettings({ showIcons: true });
+                      setOpenIconPickerId(null);
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
+
+          {/* Custom Contact Fields */}
+          {(header.customContacts || []).map((item) => {
+            const Icon = getContactIconComponent(item.icon);
+            const iconShown = settings.showIcons && item.showIcon;
+            const pickerOpen = openIconPickerId === `custom:${item.id}`;
+
+            return (
+              <div
+                key={item.id}
+                className={`rounded-lg border px-2 py-1.5 transition ${
+                  item.show
+                    ? 'border-slate-200 bg-white'
+                    : 'border-dashed border-slate-200 bg-slate-50/70 opacity-75'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenIconPickerId(pickerOpen ? null : `custom:${item.id}`)
+                      }
+                      title="Pick icon from library"
+                      aria-label={`Change icon for ${item.label}`}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition ${
+                        pickerOpen
+                          ? 'border-teal-500 bg-teal-50 text-teal-700'
+                          : 'border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50/60'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-3.5 w-3.5 ${
+                          item.show && iconShown ? 'text-teal-600' : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+                    <span className="truncate text-xs font-medium text-slate-800">
+                      {item.label}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={!item.show}
+                      onClick={() => {
+                        if (!settings.showIcons) {
+                          updateSettings({ showIcons: true });
+                          updateCustomContact(item.id, { showIcon: true });
+                        } else {
+                          updateCustomContact(item.id, { showIcon: !item.showIcon });
+                        }
+                      }}
+                      aria-label={`${iconShown ? 'Hide' : 'Show'} ${item.label} icon`}
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition disabled:opacity-35 ${
+                        iconShown && item.show
+                          ? 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
+                          : 'border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+                      }`}
+                    >
+                      Icon
+                    </button>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.show}
+                      aria-label={`${item.show ? 'Hide' : 'Show'} ${item.label}`}
+                      onClick={() => updateCustomContact(item.id, { show: !item.show })}
+                      className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition ${
+                        item.show ? 'bg-teal-600' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition ${
+                          item.show ? 'translate-x-4' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => removeCustomContact(item.id)}
+                      aria-label={`Remove ${item.label} contact field`}
+                      title="Remove custom contact field"
+                      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {pickerOpen && (
+                  <IconPickerGrid
+                    selectedIconId={item.icon}
+                    onPick={(nextIconId) => {
+                      updateCustomContact(item.id, { icon: nextIconId, showIcon: true });
+                      if (!settings.showIcons) updateSettings({ showIcons: true });
+                      setOpenIconPickerId(null);
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
+
+          {/* Add New Contact Field */}
+          {addingContact ? (
+            <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-teal-800">
+                New Contact Field
+              </div>
+              <input
+                autoFocus
+                type="text"
+                value={newContactLabel}
+                onChange={(e) => setNewContactLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleCreateCustomContact();
+                  } else if (e.key === 'Escape') {
+                    setAddingContact(false);
+                  }
+                }}
+                placeholder="e.g., X / Twitter, Portfolio, Visa Status"
+                className="mt-1.5 w-full rounded-md border border-teal-200 bg-white px-2 py-1 text-xs text-slate-800 focus:border-teal-500 focus:outline-none"
+              />
+              <IconPickerGrid
+                selectedIconId={newContactIcon}
+                onPick={setNewContactIcon}
+              />
+              <div className="mt-2 flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddingContact(false);
+                    setNewContactLabel('');
+                  }}
+                  className="rounded-md px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateCustomContact}
+                  disabled={!newContactLabel.trim()}
+                  className="rounded-md bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-700 disabled:opacity-40"
+                >
+                  Add Field
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAddingContact(true)}
+              className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-teal-400 hover:bg-teal-50/40 hover:text-teal-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Contact Field
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Toggles */}
       <div className="space-y-2">
         <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -358,7 +704,8 @@ export function DesignPanel() {
         </label>
         <div className="space-y-1.5">
           <ToggleRow
-            label="Contact Icons"
+            label="All Contact Icons"
+            description="Master switch for contact icons"
             checked={settings.showIcons}
             onChange={(v) => updateSettings({ showIcons: v })}
           />
