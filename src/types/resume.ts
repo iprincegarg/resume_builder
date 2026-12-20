@@ -138,6 +138,7 @@ export interface BaseSection {
   title: string;
   visible: boolean;
   column: SectionColumn;
+  columns?: 1 | 2;
 }
 
 export interface SummarySection extends BaseSection {

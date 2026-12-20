@@ -109,6 +109,7 @@ interface ResumeStoreState {
   toggleSectionVisibility: (sectionId: string) => void;
   renameSection: (sectionId: string, title: string) => void;
   setSectionColumn: (sectionId: string, column: SectionColumn) => void;
+  setSectionColumns: (sectionId: string, columns: 1 | 2) => void;
   moveSection: (activeId: string, overId: string | null, targetColumn?: SectionColumn) => void;
 
   // Summary
@@ -487,6 +488,14 @@ export const useResumeStore = create<ResumeStoreState>()(
           applyMutation(state, (doc) => {
             const sec = doc.sections.find((s) => s.id === sectionId);
             if (sec) sec.column = column;
+          }),
+        ),
+
+      setSectionColumns: (sectionId, columns) =>
+        set((state) =>
+          applyMutation(state, (doc) => {
+            const sec = doc.sections.find((s) => s.id === sectionId);
+            if (sec) sec.columns = columns;
           }),
         ),
 

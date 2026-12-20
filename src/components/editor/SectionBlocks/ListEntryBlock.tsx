@@ -9,11 +9,12 @@ import {
 } from '@dnd-kit/core';
 import {
   SortableContext,
+  rectSortingStrategy,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ExternalLink, GripVertical, Link2, Plus, Trash2, Type, X } from 'lucide-react';
+import { AlignLeft, ExternalLink, GripVertical, Link2, Plus, Trash2, Type, X } from 'lucide-react';
 import type { DateFormat, ListEntryItem, ListEntrySection } from '../../../types/resume';
 import { formatDateRange, formatResumeDate } from '../../../utils/formatDate';
 import { validateDateRange } from '../../../utils/validateDateRange';
@@ -49,6 +50,7 @@ function SortableListEntryCard({
   const [draftCurrent, setDraftCurrent] = useState(Boolean(item.current));
   const [forceSubtitle, setForceSubtitle] = useState(false);
   const [forceLink, setForceLink] = useState(false);
+  const [forceDesc, setForceDesc] = useState(false);
 
   const openDatePicker = () => {
     setDraftStart(/^\d{4}-\d{2}$/.test(item.date) ? item.date : '');
@@ -79,6 +81,7 @@ function SortableListEntryCard({
 
   const showSubtitleRow = Boolean(item.subtitle.trim()) || forceSubtitle;
   const showLinkRow = Boolean((item.link || '').trim()) || forceLink;
+  const showDescRow = Boolean(item.description.trim()) || forceDesc;
 
   return (
     <div
@@ -119,6 +122,17 @@ function SortableListEntryCard({
           >
             <Link2 className="h-2.5 w-2.5" />
             Link
+          </button>
+        )}
+        {!showDescRow && (
+          <button
+            type="button"
+            onClick={() => setForceDesc(true)}
+            className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[9.5px] font-medium text-slate-500 hover:bg-slate-100 hover:text-teal-700"
+            title="Add description"
+          >
+            <AlignLeft className="h-2.5 w-2.5" />
+            Desc
           </button>
         )}
         <button
@@ -304,14 +318,34 @@ function SortableListEntryCard({
         </div>
       )}
 
-      {/* Description */}
-      <InlineText
-        value={item.description}
-        onChange={(description) => updateListEntry(sectionId, item.id, { description })}
-        placeholder="Concise description..."
-        multiline
-        className="mt-0.5 text-[0.8em] leading-snug text-slate-600"
-      />
+      {/* Optional Description (removable & collapses to 0px when empty) */}
+      {showDescRow && (
+        <div className="group/desc relative mt-0.5">
+          <InlineText
+            value={item.description}
+            onChange={(description) => {
+              updateListEntry(sectionId, item.id, { description });
+              if (!description.trim()) setForceDesc(false);
+            }}
+            placeholder="Concise description..."
+            multiline
+            autoFocus={forceDesc && !item.description}
+            className="text-[0.8em] leading-snug text-slate-600"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              updateListEntry(sectionId, item.id, { description: '' });
+              setForceDesc(false);
+            }}
+            aria-label="Remove description"
+            title="Remove description"
+            className="no-print absolute -right-1 -top-1 hidden h-3.5 w-3.5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-xs hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 group-hover/desc:flex"
+          >
+            <X className="h-2.5 w-2.5" />
+          </button>
+        </div>
+      )}
 
       <SortableBullets
         sectionId={sectionId}
@@ -327,10 +361,12 @@ export function ListEntryBlock({
   section,
   accentColor,
   dateFormat,
+  twoColumn = false,
 }: {
   section: ListEntrySection;
   accentColor: string;
   dateFormat: DateFormat;
+  twoColumn?: boolean;
 }) {
   const addListEntry = useResumeStore((s) => s.addListEntry);
   const reorderListEntries = useResumeStore((s) => s.reorderListEntries);
@@ -354,9 +390,15 @@ export function ListEntryBlock({
       >
         <SortableContext
           items={section.items.map((i) => i.id)}
-          strategy={verticalListSortingStrategy}
+          strategy={twoColumn ? rectSortingStrategy : verticalListSortingStrategy}
         >
-          <div className="space-y-2">
+          <div
+            className={
+              twoColumn
+                ? 'grid grid-cols-1 gap-x-5 gap-y-2.5 sm:grid-cols-2'
+                : 'space-y-2'
+            }
+          >
             {section.items.map((item) => (
               <SortableListEntryCard
                 key={item.id}

@@ -58,6 +58,7 @@ function SortableSectionCard({
   } = useSortable({ id: section.id, data: { column: section.column } });
 
   const renameSection = useResumeStore((s) => s.renameSection);
+  const setSectionColumns = useResumeStore((s) => s.setSectionColumns);
   const addSkillGroup = useResumeStore((s) => s.addSkillGroup);
   const setSkillGroupSkills = useResumeStore((s) => s.setSkillGroupSkills);
   const updateSummary = useResumeStore((s) => s.updateSummary);
@@ -126,14 +127,20 @@ function SortableSectionCard({
       case 'awards':
       case 'publications':
       case 'volunteering':
-      case 'custom':
+      case 'custom': {
+        const isTwoColTpl = TEMPLATES.find((t) => t.id === doc.templateId)?.layout !== 'single';
+        const inNarrowSidebar = isTwoColTpl && section.column === 'sidebar';
+        const effectiveCols =
+          section.columns ?? (section.type === 'projects' && !inNarrowSidebar ? 2 : 1);
         return (
           <ListEntryBlock
             section={section}
             accentColor={settings.accentColor}
             dateFormat={settings.dateFormat}
+            twoColumn={effectiveCols === 2}
           />
         );
+      }
       case 'languages':
         return (
           <LanguagesBlock
@@ -172,6 +179,49 @@ function SortableSectionCard({
       }`}
     >
       {/* Section-specific quick controls (drag/hide/delete live in the left Sections panel) */}
+      {(section.type === 'projects' ||
+        section.type === 'awards' ||
+        section.type === 'certifications' ||
+        section.type === 'custom') && (() => {
+        const isTwoColTpl = TEMPLATES.find((t) => t.id === doc.templateId)?.layout !== 'single';
+        const inNarrowSidebar = isTwoColTpl && section.column === 'sidebar';
+        const currentCols: 1 | 2 =
+          section.columns ?? (section.type === 'projects' && !inNarrowSidebar ? 2 : 1);
+        return (
+          <div
+            onMouseDown={(e) => e.stopPropagation()}
+            className={`no-print absolute -top-2.5 right-0 z-20 flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1 py-0.5 shadow-sm transition ${
+              isSelected ? 'opacity-100' : 'opacity-0 group-hover/section:opacity-100'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setSectionColumns(section.id, 1)}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                currentCols === 1
+                  ? 'bg-teal-50 text-teal-700'
+                  : 'text-slate-500 hover:bg-slate-100'
+              }`}
+              title="Display in 1 column"
+            >
+              1-Col
+            </button>
+            <button
+              type="button"
+              onClick={() => setSectionColumns(section.id, 2)}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                currentCols === 2
+                  ? 'bg-teal-50 text-teal-700'
+                  : 'text-slate-500 hover:bg-slate-100'
+              }`}
+              title="Display in 2 columns"
+            >
+              2-Col
+            </button>
+          </div>
+        );
+      })()}
+
       {section.type === 'skills' && (
         <div
           onMouseDown={(e) => e.stopPropagation()}
