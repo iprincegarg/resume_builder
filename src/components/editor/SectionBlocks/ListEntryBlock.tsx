@@ -275,20 +275,19 @@ function SortableListEntryCard({
           )}
 
           {showLinkRow && (
-            <div className="group/lnk relative inline-flex min-w-[140px] max-w-full items-center gap-1 text-slate-500">
+            <div className="group/lnk relative inline-flex max-w-full items-center gap-1 text-slate-500">
               <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
-              <div className="min-w-[120px] max-w-[260px] flex-1">
-                <InlineText
-                  value={item.link || ''}
-                  onChange={(link) => {
-                    updateListEntry(sectionId, item.id, { link: link.trim() });
-                    if (!link.trim()) setForceLink(false);
-                  }}
-                  placeholder="https://example.com"
-                  autoFocus={forceLink && !item.link}
-                  className="text-[0.95em] text-slate-500"
-                />
-              </div>
+              <InlineText
+                value={item.link || ''}
+                onChange={(link) => {
+                  updateListEntry(sectionId, item.id, { link: link.trim() });
+                  if (!link.trim()) setForceLink(false);
+                }}
+                placeholder="https://example.com"
+                autoFocus={forceLink && !item.link}
+                autoSize
+                className="text-[0.95em] text-slate-500"
+              />
               <button
                 type="button"
                 onClick={() => {

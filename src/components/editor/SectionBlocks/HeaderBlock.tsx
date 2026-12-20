@@ -83,20 +83,19 @@ export function HeaderBlock({
               const showThisIcon = isContactIconVisible(item.key, settings);
               const val = header[item.key] || '';
               return (
-                <div key={item.key} className="inline-flex min-w-0 items-center gap-1">
+                <div key={item.key} className="inline-flex max-w-full items-center gap-1">
                   {showThisIcon && (
                     <Icon className="h-3.5 w-3.5 shrink-0" style={iconStyle} />
                   )}
-                  <div className="min-w-[70px] max-w-[210px]">
-                    <InlineText
-                      value={val}
-                      onChange={(v) => updateHeader({ [item.key]: v })}
-                      placeholder={item.placeholder}
-                      className={`w-auto min-w-[64px] ${
-                        isBanner ? 'placeholder:text-white/40' : ''
-                      } ${isCentered ? 'text-center' : ''}`}
-                    />
-                  </div>
+                  <InlineText
+                    value={val}
+                    onChange={(v) => updateHeader({ [item.key]: v })}
+                    placeholder={item.placeholder}
+                    autoSize
+                    className={`${isBanner ? 'placeholder:text-white/40' : ''} ${
+                      isCentered ? 'text-center' : ''
+                    }`}
+                  />
                 </div>
               );
             })}
@@ -105,20 +104,19 @@ export function HeaderBlock({
               const Icon = getContactIconComponent(item.icon);
               const showThisIcon = settings.showIcons && item.showIcon;
               return (
-                <div key={item.id} className="inline-flex min-w-0 items-center gap-1">
+                <div key={item.id} className="inline-flex max-w-full items-center gap-1">
                   {showThisIcon && (
                     <Icon className="h-3.5 w-3.5 shrink-0" style={iconStyle} />
                   )}
-                  <div className="min-w-[70px] max-w-[210px]">
-                    <InlineText
-                      value={item.value}
-                      onChange={(v) => updateCustomContact(item.id, { value: v })}
-                      placeholder={item.label}
-                      className={`w-auto min-w-[64px] ${
-                        isBanner ? 'placeholder:text-white/40' : ''
-                      } ${isCentered ? 'text-center' : ''}`}
-                    />
-                  </div>
+                  <InlineText
+                    value={item.value}
+                    onChange={(v) => updateCustomContact(item.id, { value: v })}
+                    placeholder={item.label}
+                    autoSize
+                    className={`${isBanner ? 'placeholder:text-white/40' : ''} ${
+                      isCentered ? 'text-center' : ''
+                    }`}
+                  />
                 </div>
               );
             })}

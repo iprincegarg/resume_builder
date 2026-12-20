@@ -7,6 +7,8 @@ interface InlineTextProps {
   className?: string;
   style?: React.CSSProperties;
   multiline?: boolean;
+  /** Sizes a single-line input tightly to its exact text width so nothing clips and no extra blank gap appears */
+  autoSize?: boolean;
   /** When true on a multiline field, pressing Enter commits & blurs instead of inserting a newline */
   blurOnEnter?: boolean;
   onEnterPress?: () => void;
@@ -28,6 +30,7 @@ export function InlineText({
   className = '',
   style,
   multiline = false,
+  autoSize = false,
   blurOnEnter = false,
   onEnterPress,
   onEmptyBackspace,
@@ -132,14 +135,16 @@ export function InlineText({
     );
   }
 
-  return (
+  const inputEl = (
     <input
       ref={inputRef}
       type="text"
       value={draft}
       placeholder={placeholder}
       style={style}
-      className={`inline-edit-field w-full bg-transparent px-0.5 py-0 text-inherit leading-inherit placeholder:text-slate-300 ${className}`}
+      className={`inline-edit-field bg-transparent px-0.5 py-0 text-inherit leading-inherit placeholder:text-slate-300 ${
+        autoSize ? 'col-start-1 row-start-1 w-full min-w-[2ch]' : 'w-full'
+      } ${className}`}
       onFocus={() => {
         focusedRef.current = true;
       }}
@@ -164,4 +169,22 @@ export function InlineText({
       }}
     />
   );
+
+  if (autoSize) {
+    return (
+      <span className="inline-grid max-w-full items-baseline align-baseline">
+        {/* Invisible mirror sizes the input to exact rendered glyph width — zero clipping, zero dead trailing gap */}
+        <span
+          aria-hidden="true"
+          style={style}
+          className={`invisible pointer-events-none col-start-1 row-start-1 whitespace-pre px-0.5 py-0 text-inherit leading-inherit ${className}`}
+        >
+          {draft || placeholder}
+        </span>
+        {inputEl}
+      </span>
+    );
+  }
+
+  return inputEl;
 }
