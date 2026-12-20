@@ -1,5 +1,5 @@
 import type { ResumeDocument } from '../types/resume';
-import { getVisibleContactValues } from './contactFields';
+import { getVisibleContactEntries, getVisibleContactValues, normalizeWebUrl } from './contactFields';
 import { formatDateRange, formatResumeDate } from './formatDate';
 
 function safeFileName(title: string, ext: string): string {
@@ -118,6 +118,7 @@ export async function exportResumeAsDocx(doc: ResumeDocument) {
     AlignmentType,
     BorderStyle,
     Document,
+    ExternalHyperlink,
     HeadingLevel,
     Packer,
     Paragraph,
@@ -160,14 +161,37 @@ export async function exportResumeAsDocx(doc: ResumeDocument) {
     );
   }
 
-  const contact = getVisibleContactValues(doc.header, doc.settings).join('  |  ');
+  const contactEntries = getVisibleContactEntries(doc.header, doc.settings);
 
-  if (contact) {
+  if (contactEntries.length > 0) {
+    const contactRuns: (InstanceType<typeof TextRun> | InstanceType<typeof ExternalHyperlink>)[] = [];
+    contactEntries.forEach((entry, idx) => {
+      if (idx > 0) {
+        contactRuns.push(new TextRun({ text: '  |  ', size: 18, color: '94a3b8' }));
+      }
+      if (entry.href) {
+        contactRuns.push(
+          new ExternalHyperlink({
+            link: entry.href,
+            children: [
+              new TextRun({
+                text: entry.value,
+                size: 18,
+                color: accentHex,
+              }),
+            ],
+          }),
+        );
+      } else {
+        contactRuns.push(new TextRun({ text: entry.value, size: 18, color: '475569' }));
+      }
+    });
+
     children.push(
       new Paragraph({
         alignment: doc.templateId === 'ivy-league' ? AlignmentType.CENTER : AlignmentType.LEFT,
         spacing: { after: 180 },
-        children: [new TextRun({ text: contact, size: 18, color: '475569' })],
+        children: contactRuns,
       }),
     );
   }
@@ -341,7 +365,14 @@ export async function exportResumeAsDocx(doc: ResumeDocument) {
                 children: [
                   ...(item.subtitle ? [new TextRun({ text: item.subtitle, color: accentHex, size: 18 })] : []),
                   ...(item.subtitle && item.link ? [new TextRun({ text: '  |  ', size: 18, color: '94a3b8' })] : []),
-                  ...(item.link ? [new TextRun({ text: item.link, size: 18, color: '64748b' })] : []),
+                  ...(item.link
+                    ? [
+                        new ExternalHyperlink({
+                          link: normalizeWebUrl(item.link),
+                          children: [new TextRun({ text: item.link, size: 18, color: '475569' })],
+                        }),
+                      ]
+                    : []),
                 ],
               }),
             );

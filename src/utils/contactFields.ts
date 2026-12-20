@@ -117,16 +117,64 @@ export function getBuiltInContactIconId(
   return CONTACT_FIELD_LIST.find((f) => f.key === key)?.defaultIcon || 'link';
 }
 
+export function normalizeWebUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^(mailto|tel):/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+export function getContactHref(
+  key: ContactFieldKey | 'custom',
+  value: string,
+): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  if (key === 'location') return null;
+  if (key === 'email') return `mailto:${trimmed}`;
+  if (key === 'phone') {
+    const cleaned = trimmed.replace(/[^\d+]/g, '');
+    return cleaned.length >= 6 ? `tel:${cleaned}` : null;
+  }
+  if (key === 'linkedin' || key === 'website' || key === 'github') {
+    return normalizeWebUrl(trimmed);
+  }
+  // Custom contact field auto-detection
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) return `mailto:${trimmed}`;
+  if (/^(\+?\d[\d\s().-]{6,})$/.test(trimmed)) {
+    return `tel:${trimmed.replace(/[^\d+]/g, '')}`;
+  }
+  if (/^(https?:\/\/|www\.|[a-z0-9-]+\.[a-z]{2,}(\/|\b))/i.test(trimmed)) {
+    return normalizeWebUrl(trimmed);
+  }
+  return null;
+}
+
+export function getVisibleContactEntries(
+  header: ResumeHeader,
+  settings: ResumeSettings,
+): { value: string; href: string | null }[] {
+  const builtIn = CONTACT_FIELD_LIST
+    .filter((f) => isContactFieldVisible(f.key, header, settings))
+    .map((f) => {
+      const value = (header[f.key] || '').trim();
+      return { value, href: value ? getContactHref(f.key, value) : null };
+    })
+    .filter((e) => Boolean(e.value));
+  const custom = (header.customContacts || [])
+    .filter((c) => c.show && c.value.trim())
+    .map((c) => {
+      const value = c.value.trim();
+      return { value, href: getContactHref('custom', value) };
+    });
+  return [...builtIn, ...custom];
+}
+
 export function getVisibleContactValues(
   header: ResumeHeader,
   settings: ResumeSettings,
 ): string[] {
-  const builtIn = CONTACT_FIELD_LIST
-    .filter((f) => isContactFieldVisible(f.key, header, settings))
-    .map((f) => (header[f.key] || '').trim())
-    .filter(Boolean);
-  const custom = (header.customContacts || [])
-    .filter((c) => c.show && c.value.trim())
-    .map((c) => c.value.trim());
-  return [...builtIn, ...custom];
+  return getVisibleContactEntries(header, settings).map((e) => e.value);
 }

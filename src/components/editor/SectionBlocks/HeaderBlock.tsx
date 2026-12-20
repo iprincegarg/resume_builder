@@ -1,13 +1,91 @@
+import { useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { InlineText } from '../InlineText';
 import { useResumeStore } from '../../../store/useResumeStore';
 import {
   CONTACT_FIELD_LIST,
   getBuiltInContactIconId,
+  getContactHref,
   getContactIconComponent,
   isContactFieldVisible,
   isContactIconVisible,
 } from '../../../utils/contactFields';
 import type { ResumeHeader, ResumeSettings, TemplateId } from '../../../types/resume';
+
+function ClickableContactValue({
+  value,
+  placeholder,
+  href,
+  isBanner,
+  isCentered,
+  onChange,
+}: {
+  value: string;
+  placeholder: string;
+  href: string | null;
+  isBanner: boolean;
+  isCentered: boolean;
+  onChange: (next: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+
+  if (editing || !href || !value.trim()) {
+    return (
+      <InlineText
+        value={value}
+        onChange={(v) => {
+          onChange(v);
+          setEditing(false);
+        }}
+        placeholder={placeholder}
+        autoSize
+        autoFocus={editing}
+        className={`${isBanner ? 'placeholder:text-white/40' : ''} ${
+          isCentered ? 'text-center' : ''
+        }`}
+      />
+    );
+  }
+
+  const isExternal = /^https?:\/\//i.test(href);
+
+  return (
+    <span className="group/link relative inline-flex items-center gap-0.5">
+      <a
+        href={href}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener noreferrer' : undefined}
+        onDoubleClick={(e) => {
+          e.preventDefault();
+          setEditing(true);
+        }}
+        className={`underline-offset-2 hover:underline ${
+          isBanner ? 'text-white/90 hover:text-white' : 'text-inherit hover:opacity-80'
+        }`}
+        title="Click to open link · Double-click or use edit icon to change"
+      >
+        {value}
+      </a>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setEditing(true);
+        }}
+        aria-label={`Edit ${placeholder}`}
+        title="Edit"
+        className={`no-print hidden rounded p-0.5 group-hover/link:inline-flex ${
+          isBanner
+            ? 'text-white/75 hover:bg-white/20 hover:text-white'
+            : 'text-slate-400 hover:bg-slate-100 hover:text-teal-700'
+        }`}
+      >
+        <Pencil className="h-2.5 w-2.5" />
+      </button>
+    </span>
+  );
+}
 
 interface HeaderBlockProps {
   header: ResumeHeader;
@@ -82,19 +160,19 @@ export function HeaderBlock({
               );
               const showThisIcon = isContactIconVisible(item.key, settings);
               const val = header[item.key] || '';
+              const href = getContactHref(item.key, val);
               return (
                 <div key={item.key} className="inline-flex max-w-full items-center gap-1">
                   {showThisIcon && (
                     <Icon className="h-3.5 w-3.5 shrink-0" style={iconStyle} />
                   )}
-                  <InlineText
+                  <ClickableContactValue
                     value={val}
-                    onChange={(v) => updateHeader({ [item.key]: v })}
                     placeholder={item.placeholder}
-                    autoSize
-                    className={`${isBanner ? 'placeholder:text-white/40' : ''} ${
-                      isCentered ? 'text-center' : ''
-                    }`}
+                    href={href}
+                    isBanner={isBanner}
+                    isCentered={isCentered}
+                    onChange={(v) => updateHeader({ [item.key]: v })}
                   />
                 </div>
               );
@@ -103,19 +181,19 @@ export function HeaderBlock({
             {visibleCustom.map((item) => {
               const Icon = getContactIconComponent(item.icon);
               const showThisIcon = settings.showIcons && item.showIcon;
+              const href = getContactHref('custom', item.value);
               return (
                 <div key={item.id} className="inline-flex max-w-full items-center gap-1">
                   {showThisIcon && (
                     <Icon className="h-3.5 w-3.5 shrink-0" style={iconStyle} />
                   )}
-                  <InlineText
+                  <ClickableContactValue
                     value={item.value}
-                    onChange={(v) => updateCustomContact(item.id, { value: v })}
                     placeholder={item.label}
-                    autoSize
-                    className={`${isBanner ? 'placeholder:text-white/40' : ''} ${
-                      isCentered ? 'text-center' : ''
-                    }`}
+                    href={href}
+                    isBanner={isBanner}
+                    isCentered={isCentered}
+                    onChange={(v) => updateCustomContact(item.id, { value: v })}
                   />
                 </div>
               );

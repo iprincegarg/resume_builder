@@ -23,6 +23,15 @@ export default function App() {
   const [resumesOpen, setResumesOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
+  // Sync document.title with the active resume name so Print / Save as PDF uses the
+  // user's resume title as both the PDF metadata title and suggested filename (even on Ctrl+P)
+  useEffect(() => {
+    const cleanTitle =
+      resume.title.trim() ||
+      (resume.header.fullName.trim() ? `${resume.header.fullName.trim()} - Resume` : 'Resume');
+    document.title = cleanTitle;
+  }, [resume.title, resume.header.fullName]);
+
   // Sync dynamic @page size & clean minimum all-sides print margins (guaranteed >= 10mm on EVERY page)
   useEffect(() => {
     const id = 'dynamic-page-size-style';

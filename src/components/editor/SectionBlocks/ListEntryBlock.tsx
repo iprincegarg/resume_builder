@@ -14,9 +14,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlignLeft, ExternalLink, GripVertical, Link2, Plus, Trash2, Type, X } from 'lucide-react';
+import { AlignLeft, ExternalLink, GripVertical, Link2, Pencil, Plus, Trash2, Type, X } from 'lucide-react';
 import type { DateFormat, ListEntryItem, ListEntrySection } from '../../../types/resume';
 import { formatDateRange, formatResumeDate } from '../../../utils/formatDate';
+import { normalizeWebUrl } from '../../../utils/contactFields';
 import { validateDateRange } from '../../../utils/validateDateRange';
 import { useResumeStore } from '../../../store/useResumeStore';
 import { InlineText } from '../InlineText';
@@ -50,6 +51,7 @@ function SortableListEntryCard({
   const [draftCurrent, setDraftCurrent] = useState(Boolean(item.current));
   const [forceSubtitle, setForceSubtitle] = useState(false);
   const [forceLink, setForceLink] = useState(false);
+  const [editingLink, setEditingLink] = useState(false);
   const [forceDesc, setForceDesc] = useState(false);
 
   const openDatePicker = () => {
@@ -291,25 +293,55 @@ function SortableListEntryCard({
           {showLinkRow && (
             <div className="group/lnk relative inline-flex max-w-full items-center gap-1 text-slate-500">
               <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
-              <InlineText
-                value={item.link || ''}
-                onChange={(link) => {
-                  updateListEntry(sectionId, item.id, { link: link.trim() });
-                  if (!link.trim()) setForceLink(false);
-                }}
-                placeholder="https://example.com"
-                autoFocus={forceLink && !item.link}
-                autoSize
-                className="text-[0.95em] text-slate-500"
-              />
+              {editingLink || !(item.link || '').trim() ? (
+                <InlineText
+                  value={item.link || ''}
+                  onChange={(link) => {
+                    updateListEntry(sectionId, item.id, { link: link.trim() });
+                    setEditingLink(false);
+                    if (!link.trim()) setForceLink(false);
+                  }}
+                  placeholder="https://example.com"
+                  autoFocus={editingLink || (forceLink && !item.link)}
+                  autoSize
+                  className="text-[0.95em] text-slate-500"
+                />
+              ) : (
+                <a
+                  href={normalizeWebUrl(item.link || '')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onDoubleClick={(e) => {
+                    e.preventDefault();
+                    setEditingLink(true);
+                  }}
+                  className="text-[0.95em] text-slate-500 underline-offset-2 hover:text-teal-700 hover:underline"
+                  title="Click to open link · Double-click or use edit icon to change"
+                >
+                  {item.link}
+                </a>
+              )}
+              {!editingLink && (item.link || '').trim() && (
+                <button
+                  type="button"
+                  onClick={() => setEditingLink(true)}
+                  aria-label="Edit link"
+                  title="Edit link"
+                  className="no-print hidden rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-teal-700 group-hover/lnk:inline-flex"
+                >
+                  <Pencil className="h-2.5 w-2.5" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   updateListEntry(sectionId, item.id, { link: '' });
+                  setEditingLink(false);
                   setForceLink(false);
                 }}
-                className="no-print hidden rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 group-hover/lnk:inline-flex"
+                aria-label="Remove link"
                 title="Remove link"
+                className="no-print hidden rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 group-hover/lnk:inline-flex"
               >
                 <X className="h-3 w-3" />
               </button>

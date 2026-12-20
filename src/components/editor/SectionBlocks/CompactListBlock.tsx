@@ -162,56 +162,62 @@ export function LanguagesBlock({
   return (
     <div
       className={`relative ${
-        horizontal ? 'grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3' : 'space-y-1.5'
+        horizontal ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : 'space-y-1.5'
       }`}
     >
       {section.items.map((lang) => (
         <div
           key={lang.id}
-          className="resume-atomic-item group/lang flex items-center justify-between gap-2"
+          className={`resume-atomic-item group/lang relative flex items-center ${
+            horizontal ? 'justify-start gap-3 pr-4' : 'justify-between gap-2'
+          }`}
         >
-          <div className="min-w-0 flex-1">
+          <div className={horizontal ? 'flex flex-col leading-tight' : 'min-w-0 flex-1 leading-tight'}>
             <InlineText
               value={lang.name}
               onChange={(name) => updateLanguage(section.id, lang.id, { name })}
               placeholder="Language"
+              autoSize={horizontal}
               className="text-[0.83em] font-semibold text-slate-900"
             />
             <InlineText
               value={lang.level}
               onChange={(level) => updateLanguage(section.id, lang.id, { level })}
               placeholder="Proficiency"
+              autoSize={horizontal}
               className="text-[0.72em] text-slate-500"
             />
           </div>
 
-          <div className="flex items-center gap-1">
-            <div className="flex items-center gap-1" title="Click dot to set proficiency">
-              {[1, 2, 3, 4, 5].map((dot) => (
-                <button
-                  key={dot}
-                  type="button"
-                  onClick={() => updateLanguage(section.id, lang.id, { rating: dot })}
-                  className="h-2.5 w-2.5 rounded-full transition"
-                  style={{
-                    backgroundColor: dot <= lang.rating ? accentColor : '#e2e8f0',
-                  }}
-                />
-              ))}
-            </div>
-            <button
-              onClick={() => removeLanguage(section.id, lang.id)}
-              className="no-print ml-1 rounded p-0.5 text-slate-300 opacity-0 transition hover:text-rose-500 group-hover/lang:opacity-100"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+          <div className="flex shrink-0 items-center gap-1" title="Click dot to set proficiency">
+            {[1, 2, 3, 4, 5].map((dot) => (
+              <button
+                key={dot}
+                type="button"
+                aria-label={`Set ${lang.name || 'language'} proficiency to ${dot} out of 5`}
+                onClick={() => updateLanguage(section.id, lang.id, { rating: dot })}
+                className="h-2.5 w-2.5 rounded-full transition"
+                style={{
+                  backgroundColor: dot <= lang.rating ? accentColor : '#e2e8f0',
+                }}
+              />
+            ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => removeLanguage(section.id, lang.id)}
+            aria-label={`Remove ${lang.name || 'language'}`}
+            className="no-print absolute -right-1 top-1/2 hidden -translate-y-1/2 rounded p-0.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 group-hover/lang:inline-flex"
+          >
+            <Trash2 className="h-3 w-3" />
+          </button>
         </div>
       ))}
 
       <button
         onClick={() => addLanguage(section.id)}
-        className="no-print absolute -bottom-4 left-0 z-20 hidden items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-xs transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 group-hover/section:inline-flex"
+        className="no-print absolute -bottom-3 right-0 z-20 hidden items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-xs transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 group-hover/section:inline-flex"
       >
         <Plus className="h-3 w-3" />
         Add language

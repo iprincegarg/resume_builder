@@ -190,6 +190,15 @@
     box-shadow: none !important;
   }
 
+  /* Never print cyan section/entry selection highlight rings */
+  .resume-section-card,
+  .resume-entry-card {
+    box-shadow: none !important;
+    outline: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+  }
+
   /* Only keep SHORT sections/entries together — never wrap mega-sections taller than 1 page! */
   .resume-section-card[data-keep-together="true"],
   .resume-entry-card[data-keep-together="true"] {

@@ -8,10 +8,27 @@ const MM_TO_PX = 96 / 25.4;
 
 export function CanvasViewport({ zoom }: { zoom: number }) {
   const resume = useActiveResume();
+  const selectedSectionId = useResumeStore((s) => s.selectedSectionId);
   const setSelectedSection = useResumeStore((s) => s.setSelectedSection);
   const updateSettings = useResumeStore((s) => s.updateSettings);
   const measureRef = useRef<HTMLDivElement>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
+
+  // Deselect active cyan section highlight when clicking outside any section (page margins,
+  // header, gray workspace backdrop, page gaps, or outside the sheet).
+  useEffect(() => {
+    if (!selectedSectionId) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-section-id]') || target.closest('aside')) {
+        return;
+      }
+      setSelectedSection(null);
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [selectedSectionId, setSelectedSection]);
 
   const page = PAGE_DIMENSIONS[resume.settings.pageSize];
   const pageHeightPx = page.heightMm * MM_TO_PX;
@@ -54,12 +71,7 @@ export function CanvasViewport({ zoom }: { zoom: number }) {
   };
 
   return (
-    <main
-      className="print-root relative flex-1 overflow-auto bg-slate-200/75 p-4 sm:p-8 lg:h-[calc(100vh-3.5rem)]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) setSelectedSection(null);
-      }}
-    >
+    <main className="print-root relative flex-1 overflow-auto bg-slate-200/75 p-4 sm:p-8 lg:h-[calc(100vh-3.5rem)]">
       {/* Subtle canvas info bar */}
       <div className="no-print mx-auto mb-3 flex max-w-[900px] flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <div className="flex flex-wrap items-center gap-2">
