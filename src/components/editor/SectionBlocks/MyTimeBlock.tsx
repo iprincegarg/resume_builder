@@ -12,7 +12,17 @@ export function MyTimeBlock({ section }: { section: MyTimeSection }) {
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
 
-  let cumulativeOffset = 0;
+  const arcs = section.items.reduce<{ id: string; color: string; dash: number; offset: number }[]>(
+    (acc, slice) => {
+      const pct = Math.max(0, slice.hours) / total;
+      const dash = pct * circumference;
+      const prev = acc[acc.length - 1];
+      const offset = prev ? prev.offset + prev.dash : 0;
+      acc.push({ id: slice.id, color: slice.color, dash, offset });
+      return acc;
+    },
+    [],
+  );
 
   return (
     <div className="relative space-y-2">
@@ -31,25 +41,19 @@ export function MyTimeBlock({ section }: { section: MyTimeSection }) {
             stroke="#f1f5f9"
             strokeWidth="12"
           />
-          {section.items.map((slice) => {
-            const pct = Math.max(0, slice.hours) / total;
-            const dash = pct * circumference;
-            const el = (
-              <circle
-                key={slice.id}
-                cx="44"
-                cy="44"
-                r={radius}
-                fill="none"
-                stroke={slice.color}
-                strokeWidth="12"
-                strokeDasharray={`${dash} ${circumference}`}
-                strokeDashoffset={-cumulativeOffset}
-              />
-            );
-            cumulativeOffset += dash;
-            return el;
-          })}
+          {arcs.map((arc) => (
+            <circle
+              key={arc.id}
+              cx="44"
+              cy="44"
+              r={radius}
+              fill="none"
+              stroke={arc.color}
+              strokeWidth="12"
+              strokeDasharray={`${arc.dash} ${circumference}`}
+              strokeDashoffset={-arc.offset}
+            />
+          ))}
         </svg>
 
         <div className="min-w-0 flex-1 space-y-1">

@@ -67,11 +67,10 @@ export function CanvasViewport({ zoom }: { zoom: number }) {
             {page.label} ({page.sub})
           </span>
           <span
-            className={`rounded-md px-2 py-0.5 font-semibold shadow-xs ${
-              pageCount > 2
+            className={`rounded-md px-2 py-0.5 font-semibold shadow-xs ${pageCount > 2
                 ? 'bg-amber-100 text-amber-800'
                 : 'bg-white/90 text-slate-700'
-            }`}
+              }`}
           >
             {pageCount} {pageCount === 1 ? 'page' : 'pages'}
           </span>
@@ -86,9 +85,6 @@ export function CanvasViewport({ zoom }: { zoom: number }) {
             </button>
           )}
         </div>
-        <span className="hidden text-[11px] text-slate-500 sm:inline">
-          Click text to edit · Click skill chip for ↑↓ reorder/edit/delete
-        </span>
       </div>
 
       {/* Scaled Preview Wrapper */}

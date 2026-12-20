@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Sparkles, X } from 'lucide-react';
 import { SECTION_CATALOG } from '../../data/designOptions';
 import { TEMPLATES } from '../../data/templates';
@@ -16,6 +16,15 @@ export function AddSectionModal({ open, onClose }: AddSectionModalProps) {
   const [customTitle, setCustomTitle] = useState('');
   const [targetColumn, setTargetColumn] = useState<SectionColumn>('main');
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const template = TEMPLATES.find((t) => t.id === resume.templateId);
@@ -29,8 +38,18 @@ export function AddSectionModal({ open, onClose }: AddSectionModalProps) {
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]">
-      <div className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add a Section"
+        className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">Add a Section</h2>
@@ -40,6 +59,7 @@ export function AddSectionModal({ open, onClose }: AddSectionModalProps) {
           </div>
           <button
             onClick={onClose}
+            aria-label="Close Add Section modal"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />

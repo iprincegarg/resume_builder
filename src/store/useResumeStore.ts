@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { arrayMove } from '@dnd-kit/sortable';
+import { toast } from '../components/common/ToastHost';
 import type {
   AtsSnapshot,
   BulletItem,
@@ -23,11 +24,49 @@ import { TEMPLATES } from '../data/templates';
 import { MY_TIME_COLORS } from '../data/designOptions';
 import { createId } from '../utils/ids';
 
-const MAX_HISTORY = 40;
+const MAX_HISTORY = 30;
+const HISTORY_COALESCE_MS = 600;
+let lastHistoryPushAt = 0;
 
 function cloneDoc(doc: ResumeDocument): ResumeDocument {
+  if (typeof structuredClone === 'function') {
+    return structuredClone(doc);
+  }
   return JSON.parse(JSON.stringify(doc)) as ResumeDocument;
 }
+
+let quotaWarned = false;
+const safeLocalStorage: StateStorage = {
+  getItem: (name) => {
+    try {
+      return localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, value);
+      quotaWarned = false;
+    } catch (err) {
+      if (!quotaWarned) {
+        quotaWarned = true;
+        toast.error(
+          err instanceof DOMException && err.name === 'QuotaExceededError'
+            ? 'Browser storage is full (try removing large photos or old resumes, then export a JSON backup).'
+            : 'Could not save changes to browser storage.',
+        );
+      }
+    }
+  },
+  removeItem: (name) => {
+    try {
+      localStorage.removeItem(name);
+    } catch {
+      // ignore
+    }
+  },
+};
 
 interface ResumeStoreState {
   resumes: ResumeDocument[];
@@ -140,7 +179,7 @@ function applyMutation(
 ): Partial<ResumeStoreState> {
   const idx = state.resumes.findIndex((r) => r.id === state.activeResumeId);
   if (idx === -1) return {};
-  const previous = cloneDoc(state.resumes[idx]);
+
   const updated = cloneDoc(state.resumes[idx]);
   mutator(updated);
   updated.updatedAt = new Date().toISOString();
@@ -148,9 +187,18 @@ function applyMutation(
   const resumes = [...state.resumes];
   resumes[idx] = updated;
 
-  const historyPast = recordHistory
-    ? [...state.historyPast.slice(-(MAX_HISTORY - 1)), previous]
-    : state.historyPast;
+  // Coalesce rapid consecutive edits (e.g., slider drags) into a single undo snapshot
+  let historyPast = state.historyPast;
+  if (recordHistory) {
+    const nowMs = Date.now();
+    const shouldPushSnapshot =
+      state.historyPast.length === 0 || nowMs - lastHistoryPushAt > HISTORY_COALESCE_MS;
+    if (shouldPushSnapshot) {
+      const previous = cloneDoc(state.resumes[idx]);
+      historyPast = [...state.historyPast.slice(-(MAX_HISTORY - 1)), previous];
+    }
+    lastHistoryPushAt = nowMs;
+  }
 
   return {
     resumes,
@@ -974,12 +1022,33 @@ export const useResumeStore = create<ResumeStoreState>()(
     }),
     {
       name: 'resumeforge-studio-v1',
-      storage: createJSONStorage(() => localStorage),
+      version: 1,
+      storage: createJSONStorage(() => safeLocalStorage),
       partialize: (state) => ({
         resumes: state.resumes,
         activeResumeId: state.activeResumeId,
         lastSavedAt: state.lastSavedAt,
       }),
+      migrate: (persistedState: unknown) => {
+        if (
+          !persistedState ||
+          typeof persistedState !== 'object' ||
+          !Array.isArray((persistedState as { resumes?: unknown }).resumes) ||
+          (persistedState as { resumes: ResumeDocument[] }).resumes.length === 0
+        ) {
+          const fresh = createSampleResume();
+          return {
+            resumes: [fresh],
+            activeResumeId: fresh.id,
+            lastSavedAt: fresh.updatedAt,
+          };
+        }
+        return persistedState as {
+          resumes: ResumeDocument[];
+          activeResumeId: string;
+          lastSavedAt: string;
+        };
+      },
     },
   ),
 );

@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { TopBar } from './components/layout/TopBar';
 import { Sidebar, type SidebarTab } from './components/layout/Sidebar';
 import { CanvasViewport } from './components/editor/CanvasViewport';
 import { AddSectionModal } from './components/modals/AddSectionModal';
 import { ResumesModal } from './components/modals/ResumesModal';
-import { ImportResumeModal } from './components/modals/ImportResumeModal';
 import { useActiveResume, useResumeStore } from './store/useResumeStore';
+
+const ImportResumeModal = lazy(() =>
+  import('./components/modals/ImportResumeModal').then((m) => ({
+    default: m.ImportResumeModal,
+  })),
+);
 
 export default function App() {
   const resume = useActiveResume();
@@ -98,10 +103,14 @@ export default function App() {
         onClose={() => setResumesOpen(false)}
         onOpenImport={() => setImportOpen(true)}
       />
-      <ImportResumeModal
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-      />
+      {importOpen && (
+        <Suspense fallback={null}>
+          <ImportResumeModal
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

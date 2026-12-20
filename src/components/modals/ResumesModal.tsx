@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Copy,
   Download,
@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { useResumeStore } from '../../store/useResumeStore';
+import { exportResumeAsJson } from '../../utils/exportResume';
+import { toast } from '../common/ToastHost';
 import type { ResumeDocument } from '../../types/resume';
 
 interface ResumesModalProps {
@@ -29,18 +31,20 @@ export function ResumesModal({ open, onClose, onOpenImport }: ResumesModalProps)
   const importResumeJson = useResumeStore((s) => s.importResumeJson);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleExportJson = (doc: ResumeDocument) => {
-    const blob = new Blob([JSON.stringify(doc, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${doc.title.replace(/[^a-z0-9-_]+/gi, '_').toLowerCase() || 'resume'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportResumeAsJson(doc);
+    toast.success('JSON backup downloaded.');
   };
 
   const handleImportJson = (file: File | undefined) => {
@@ -51,20 +55,31 @@ export function ResumesModal({ open, onClose, onOpenImport }: ResumesModalProps)
         const parsed = JSON.parse(String(reader.result)) as ResumeDocument;
         const result = importResumeJson(parsed);
         if (!result.ok) {
-          alert(result.error || 'Could not import JSON.');
+          toast.error(result.error || 'Could not import JSON.');
         } else {
+          toast.success('Resume imported from JSON.');
           onClose();
         }
       } catch {
-        alert('Invalid JSON file.');
+        toast.error('Invalid JSON file. Please select a ResumeForge JSON backup.');
       }
     };
     reader.readAsText(file);
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]">
-      <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="My Resumes"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">My Resumes</h2>
@@ -74,6 +89,7 @@ export function ResumesModal({ open, onClose, onOpenImport }: ResumesModalProps)
           </div>
           <button
             onClick={onClose}
+            aria-label="Close My Resumes modal"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />

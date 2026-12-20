@@ -67,15 +67,16 @@ function SkillChip({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!isEditing) setDraft(skill);
-  }, [skill, isEditing]);
-
-  useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus();
       inputRef.current.select();
     }
   }, [isEditing]);
+
+  const handleOpenEdit = () => {
+    setDraft(skill);
+    onStartEdit();
+  };
 
   const commit = () => {
     onStopEdit();
@@ -160,7 +161,7 @@ function SkillChip({
       <div className="mx-0.5 h-3 w-px bg-slate-200" />
       <button
         type="button"
-        onClick={onStartEdit}
+        onClick={handleOpenEdit}
         className="rounded p-0.5 text-slate-500 transition hover:bg-slate-100 hover:text-teal-700"
         title="Edit chip (Enter / double-click)"
       >
@@ -192,7 +193,7 @@ function SkillChip({
         }}
         onDoubleClick={(e) => {
           e.stopPropagation();
-          onStartEdit();
+          handleOpenEdit();
         }}
         style={
           isUnderline
@@ -235,7 +236,7 @@ function SkillChip({
         }}
         onDoubleClick={(e) => {
           e.stopPropagation();
-          onStartEdit();
+          handleOpenEdit();
         }}
         className={`relative inline cursor-pointer select-none rounded px-0.5 transition ${
           isSelected ? 'z-30 bg-teal-50 ring-1 ring-teal-400' : 'hover:bg-sky-50'

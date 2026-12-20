@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -24,6 +24,7 @@ import { extractAndParseResumeFile } from '../../utils/resumeExtractor';
 import { buildTypedSection } from '../../utils/sectionMatcher';
 import { toYaml } from '../../utils/toYaml';
 import { createId } from '../../utils/ids';
+import { toast } from '../common/ToastHost';
 import { useResumeStore } from '../../store/useResumeStore';
 
 interface ImportResumeModalProps {
@@ -142,6 +143,21 @@ export function ImportResumeModal({ open, onClose }: ImportResumeModalProps) {
     };
   }, [result]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setResult(null);
+        setError(null);
+        setReviewTab('sections');
+        setLoading(false);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const resetAll = () => {
@@ -161,6 +177,18 @@ export function ImportResumeModal({ open, onClose }: ImportResumeModalProps) {
     setLoading(true);
     setError(null);
     try {
+      if (file.name.toLowerCase().endsWith('.json')) {
+        const text = await file.text();
+        const parsedDoc = JSON.parse(text) as ResumeDocument;
+        const res = importResumeJson(parsedDoc);
+        if (res.ok) {
+          toast.success('Resume restored from JSON backup — ready to continue editing.');
+          handleClose();
+        } else {
+          setError(res.error || 'Invalid ResumeForge JSON backup.');
+        }
+        return;
+      }
       const parsed = await extractAndParseResumeFile(file);
       setResult(parsed);
       setTargetTemplate(parsed.suggestedTemplate);
@@ -260,8 +288,18 @@ export function ImportResumeModal({ open, onClose }: ImportResumeModalProps) {
   const yamlString = previewCanonicalObject ? toYaml(previewCanonicalObject) : '';
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Import Resume"
+        className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -270,15 +308,16 @@ export function ImportResumeModal({ open, onClose }: ImportResumeModalProps) {
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Import Resume (PDF / DOCX / TXT)
+                Import Resume (PDF / DOCX / TXT / JSON)
               </h2>
               <p className="text-xs text-slate-500">
-                Converts to canonical JSON/YAML, matches template sections, and preserves unmatched text in Unstructured.
+                Drop a ResumeForge .json backup to continue editing, or import a PDF/DOCX/TXT resume.
               </p>
             </div>
           </div>
           <button
             onClick={handleClose}
+            aria-label="Close Import modal"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
@@ -291,7 +330,7 @@ export function ImportResumeModal({ open, onClose }: ImportResumeModalProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.docx,.txt"
+              accept=".pdf,.docx,.txt,.json"
               className="hidden"
               onChange={(e) => processFile(e.target.files?.[0])}
             />
@@ -329,7 +368,7 @@ export function ImportResumeModal({ open, onClose }: ImportResumeModalProps) {
                     <FileUp className="h-7 w-7 text-teal-600" />
                   </div>
                   <p className="mt-4 text-sm font-bold text-slate-900">
-                    Drop your PDF, DOCX, or TXT resume here
+                    Drop your PDF, DOCX, TXT, or .JSON backup here
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
                     or click to browse · 100% local coordinate-aware parser

@@ -8,6 +8,7 @@ import {
   SKILLS_DISPLAY_MODES,
 } from '../../data/designOptions';
 import { useActiveResume, useResumeStore } from '../../store/useResumeStore';
+import { toast } from '../common/ToastHost';
 
 function ToggleRow({
   label,
@@ -57,7 +58,7 @@ export function DesignPanel() {
   const handlePhotoUpload = (file: File | undefined) => {
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      alert('Please choose an image under 2 MB.');
+      toast.error('Please choose an image under 2 MB to keep browser storage fast.');
       return;
     }
     const reader = new FileReader();
