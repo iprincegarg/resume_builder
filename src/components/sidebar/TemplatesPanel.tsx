@@ -68,13 +68,12 @@ function MiniSectionHeading({
   }
   return (
     <div
-      className={`mb-[3px] pb-[1.5px] text-[7.5px] font-bold uppercase ${
-        variant === 'ivy'
+      className={`mb-[3px] pb-[1.5px] text-[7.5px] font-bold uppercase ${variant === 'ivy'
           ? 'border-b border-slate-900 tracking-[0.11em] text-slate-900'
           : variant === 'minimal'
             ? 'border-b border-slate-200 tracking-[0.08em]'
             : 'border-b-[1.5px] tracking-[0.08em]'
-      }`}
+        }`}
       style={{
         fontFamily: headingFont,
         ...(variant === 'ivy'
@@ -240,15 +239,13 @@ function TemplateThumbnail({
 
   const renderHeader = (invert = false) => (
     <div
-      className={`${isIvy ? 'text-center' : ''} ${
-        isTech ? 'border-l-[3px] pl-[7px]' : ''
-      }`}
+      className={`${isIvy ? 'text-center' : ''} ${isTech ? 'border-l-[3px] pl-[7px]' : ''
+        }`}
       style={isTech ? { borderColor: accent } : undefined}
     >
       <div
-        className={`truncate font-bold leading-tight ${
-          isCompact ? 'text-[12.5px]' : isRoyal ? 'text-[13.5px] uppercase tracking-[0.02em]' : 'text-[14px]'
-        } ${invert ? 'text-white' : 'text-slate-900'}`}
+        className={`truncate font-bold leading-tight ${isCompact ? 'text-[12.5px]' : isRoyal ? 'text-[13.5px] uppercase tracking-[0.02em]' : 'text-[14px]'
+          } ${invert ? 'text-white' : 'text-slate-900'}`}
         style={{ fontFamily: headingFont }}
       >
         {sampleName}
@@ -260,9 +257,8 @@ function TemplateThumbnail({
         {sampleRole}
       </div>
       <div
-        className={`mt-[3px] flex flex-wrap gap-x-[6px] gap-y-[1px] text-[5.8px] ${
-          isIvy ? 'justify-center' : ''
-        } ${invert ? 'text-white/80' : 'text-slate-500'}`}
+        className={`mt-[3px] flex flex-wrap gap-x-[6px] gap-y-[1px] text-[5.8px] ${isIvy ? 'justify-center' : ''
+          } ${invert ? 'text-white/80' : 'text-slate-500'}`}
       >
         <span className="inline-flex items-center gap-[2px]">
           <Mail className="h-[5.5px] w-[5.5px]" /> email@example.com
@@ -311,9 +307,8 @@ function TemplateThumbnail({
       <div className={isBanner || isTinted ? 'px-[10px] py-[8px]' : 'px-[11px] py-[9px]'}>
         {!isBanner && !isTinted && (
           <div
-            className={`${isCompact ? 'mb-[5px] pb-[4px]' : 'mb-[7px] pb-[5px]'} ${
-              isIvy ? 'border-b-[1.5px] border-slate-900' : isMinimal || isTech ? '' : 'border-b border-slate-200'
-            }`}
+            className={`${isCompact ? 'mb-[5px] pb-[4px]' : 'mb-[7px] pb-[5px]'} ${isIvy ? 'border-b-[1.5px] border-slate-900' : isMinimal || isTech ? '' : 'border-b border-slate-200'
+              }`}
             style={
               isCompact
                 ? { borderBottom: `1px solid ${accent}66` }
@@ -465,13 +460,12 @@ function TemplateThumbnail({
               />
             </div>
             <div
-              className={`col-span-4 ${
-                isBanner
+              className={`col-span-4 ${isBanner
                   ? 'rounded-[5px] bg-slate-50 p-[5px]'
                   : isTinted
                     ? 'rounded-[5px] border border-slate-200 bg-white p-[5px]'
                     : 'border-l border-slate-100 pl-[6px]'
-              }`}
+                }`}
             >
               <MiniSidebarContent accent={accent} headingFont={headingFont} />
             </div>
@@ -502,9 +496,9 @@ export function TemplatesPanel() {
 
   const previewName =
     resume.header.fullName &&
-    !/^(your full name|imported resume)$/i.test(resume.header.fullName.trim())
+      !/^(your full name|imported resume)$/i.test(resume.header.fullName.trim())
       ? resume.header.fullName
-      : 'Aarav Mehta';
+      : 'Prince Garg';
   const previewRole =
     resume.header.headline && !/^target role/i.test(resume.header.headline.trim())
       ? resume.header.headline
@@ -534,11 +528,10 @@ export function TemplatesPanel() {
               <button
                 key={size}
                 onClick={() => updateSettings({ pageSize: size })}
-                className={`rounded-xl border px-3 py-2 text-left transition ${
-                  active
+                className={`rounded-xl border px-3 py-2 text-left transition ${active
                     ? 'border-teal-500 bg-teal-50/70 ring-1 ring-teal-500/30'
                     : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-900">
@@ -563,11 +556,10 @@ export function TemplatesPanel() {
           <button
             key={tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`flex-1 rounded-md px-2 py-1 transition ${
-              filter === tab.id
+            className={`flex-1 rounded-md px-2 py-1 transition ${filter === tab.id
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800'
-            }`}
+              }`}
           >
             {tab.label}
           </button>
@@ -582,11 +574,10 @@ export function TemplatesPanel() {
             <button
               key={tpl.id}
               onClick={() => setTemplate(tpl.id, true)}
-              className={`group w-full rounded-xl border p-2 text-left transition ${
-                active
+              className={`group w-full rounded-xl border p-2 text-left transition ${active
                   ? 'border-teal-500 bg-teal-50/40 ring-1 ring-teal-500/30 shadow-sm'
                   : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md'
-              }`}
+                }`}
             >
               <TemplateThumbnail
                 template={tpl}

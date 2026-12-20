@@ -27,13 +27,13 @@ export function createSampleResume(): ResumeDocument {
       showPageBreaks: true,
     },
     header: {
-      fullName: 'Aarav Mehta',
+      fullName: 'Prince Garg',
       headline: 'Senior Full-Stack Engineer | React, TypeScript & AI Systems',
-      email: 'aarav.mehta@example.com',
+      email: 'prince@example.com',
       phone: '+1 (415) 555-0194',
       location: 'San Francisco, CA',
-      linkedin: 'linkedin.com/in/aaravmehta',
-      website: 'aaravmehta.dev',
+      linkedin: 'https://www.linkedin.com/in/imprincegarg/',
+      website: 'https://www.linkedin.com/in/imprincegarg/',
     },
     sections: [
       {
@@ -131,7 +131,7 @@ export function createSampleResume(): ResumeDocument {
             title: 'PulseDoc — Open-Source Resume Parser',
             subtitle: 'TypeScript, PDF.js, Node.js',
             date: '2025-09',
-            link: 'github.com/aaravmehta/pulsedoc',
+            link: 'github.com/princegarg/pulsedoc',
             description: 'Fast deterministic resume-to-JSON extractor tested against 1,200+ PDF layouts.',
             bullets: [
               {
